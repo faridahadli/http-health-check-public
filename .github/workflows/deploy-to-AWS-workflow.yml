@@ -1,0 +1,146 @@
+name: deploy-to-AWS-workflow.yml
+on:
+  workflow_run:
+    workflows:
+      - "ci-workflow.yml"
+    types:
+      - completed
+
+jobs:
+  get_bw:
+    runs-on: ubuntu-22.04
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    steps:
+      - name: checkout
+        uses: actions/checkout@v6
+
+      - name: set up bw and get secrets
+        env:
+          BW_CLIENTID: ${{ secrets.BW_CLIENT_ID }}
+          BW_CLIENTSECRET: ${{ secrets.BW_CLIENT_SECRET }}
+          BW_PASSWORD: ${{ secrets.BW_PASSWORD }}
+        run: |
+          npm install -g @bitwarden/cli
+          bw login --apikey
+          export BW_SESSION=$(bw unlock --raw --passwordenv BW_PASSWORD)
+          
+          # Get secrets
+          LC_DOCKER_USERNAME=$(bw get item "DOCKER_USERNAME" | jq -r '.login.password')
+          LC_DOCKER_TOKEN=$(bw get item "DOCKER_TOKEN" | jq -r '.login.password')
+          AWS_KEY=$(bw get item "AWS_KEY" | jq -r '.notes')
+          HTTP_HEALTH_CHECK_EMAIL_TO=$(bw get item "HTTP_HEALTH_CHECK_EMAIL_TO" | jq -r '.login.password')
+          MYSQL_DATABASE=$(bw get item "MYSQL_DATABASE" | jq -r '.login.password')
+          MYSQL_PASSWORD=$(bw get item "MYSQL_PASSWORD" | jq -r '.login.password')
+          MYSQL_ROOT_PASSWORD=$(bw get item "MYSQL_ROOT_PASSWORD" | jq -r '.login.password')
+          MYSQL_USER=$(bw get item "MYSQL_USER" | jq -r '.login.password')
+          SPRING_DATASOURCE_PASSWORD=$(bw get item "SPRING_DATASOURCE_PASSWORD" | jq -r '.login.password')
+          SPRING_DATASOURCE_URL=$(bw get item "SPRING_DATASOURCE_URL" | jq -r '.login.password')
+          SPRING_DATASOURCE_USERNAME=$(bw get item "SPRING_DATASOURCE_USERNAME" | jq -r '.login.password')
+          SPRING_MAIL_FROM=$(bw get item "SPRING_MAIL_FROM" | jq -r '.login.password')
+          SPRING_MAIL_HOST=$(bw get item "SPRING_MAIL_HOST" | jq -r '.login.password')
+          SPRING_MAIL_PASSWORD=$(bw get item "SPRING_MAIL_PASSWORD" | jq -r '.login.password')
+          SPRING_MAIL_PORT=$(bw get item "SPRING_MAIL_PORT" | jq -r '.login.password')
+          SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH=$(bw get item "SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH" | jq -r '.login.password')
+          SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE=$(bw get item "SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE" | jq -r '.login.password')
+          SPRING_MAIL_USERNAME=$(bw get item "SPRING_MAIL_USERNAME" | jq -r '.login.password')
+          SPRING_PROFILES_ACTIVE=$(bw get item "SPRING_PROFILES_ACTIVE" | jq -r '.login.password')
+          AWS_KEY=$(bw get item "AWS_KEY" | jq -r '.notes')
+          HTTP_HEALTH_CHECK_EMAIL_TO=$(bw get item "HTTP_HEALTH_CHECK_EMAIL_TO" | jq -r '.login.password')
+          MYSQL_DATABASE=$(bw get item "MYSQL_DATABASE" | jq -r '.login.password')
+          MYSQL_PASSWORD=$(bw get item "MYSQL_PASSWORD" | jq -r '.login.password')
+          MYSQL_ROOT_PASSWORD=$(bw get item "MYSQL_ROOT_PASSWORD" | jq -r '.login.password')
+          MYSQL_USER=$(bw get item "MYSQL_USER" | jq -r '.login.password')
+          SPRING_DATASOURCE_PASSWORD=$(bw get item "SPRING_DATASOURCE_PASSWORD" | jq -r '.login.password')
+          SPRING_DATASOURCE_URL=$(bw get item "SPRING_DATASOURCE_URL" | jq -r '.login.password')
+          SPRING_DATASOURCE_USERNAME=$(bw get item "SPRING_DATASOURCE_USERNAME" | jq -r '.login.password')
+          SPRING_MAIL_FROM=$(bw get item "SPRING_MAIL_FROM" | jq -r '.login.password')
+          SPRING_MAIL_HOST=$(bw get item "SPRING_MAIL_HOST" | jq -r '.login.password')
+          SPRING_MAIL_PASSWORD=$(bw get item "SPRING_MAIL_PASSWORD" | jq -r '.login.password')
+          SPRING_MAIL_PORT=$(bw get item "SPRING_MAIL_PORT" | jq -r '.login.password')
+          SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH=$(bw get item "SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH" | jq -r '.login.password')
+          SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE=$(bw get item "SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE" | jq -r '.login.password')
+          SPRING_MAIL_USERNAME=$(bw get item "SPRING_MAIL_USERNAME" | jq -r '.login.password')
+          SPRING_PROFILES_ACTIVE=$(bw get item "SPRING_PROFILES_ACTIVE" | jq -r '.login.password')
+          
+          # Mask ALL sensitive values in logs
+          echo "::add-mask::$LC_DOCKER_USERNAME"
+          echo "::add-mask::$LC_DOCKER_TOKEN"
+          echo "::add-mask::$AWS_KEY"
+          echo "::add-mask::$HTTP_HEALTH_CHECK_EMAIL_TO"
+          echo "::add-mask::$MYSQL_DATABASE"
+          echo "::add-mask::$MYSQL_PASSWORD"
+          echo "::add-mask::$MYSQL_ROOT_PASSWORD"
+          echo "::add-mask::$MYSQL_USER"
+          echo "::add-mask::$SPRING_DATASOURCE_PASSWORD"
+          echo "::add-mask::$SPRING_DATASOURCE_URL"
+          echo "::add-mask::$SPRING_DATASOURCE_USERNAME"
+          echo "::add-mask::$SPRING_MAIL_FROM"
+          echo "::add-mask::$SPRING_MAIL_HOST"
+          echo "::add-mask::$SPRING_MAIL_PASSWORD"
+          echo "::add-mask::$SPRING_MAIL_PORT"
+          echo "::add-mask::$SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH"
+          echo "::add-mask::$SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE"
+          echo "::add-mask::$SPRING_MAIL_USERNAME"
+          echo "::add-mask::$SPRING_PROFILES_ACTIVE"
+          
+
+          
+          # Save to GITHUB_ENV for later steps
+          echo "LC_DOCKER_USERNAME=$LC_DOCKER_USERNAME" >> $GITHUB_ENV
+          echo "LC_DOCKER_TOKEN=$LC_DOCKER_TOKEN" >> $GITHUB_ENV
+          echo "HTTP_HEALTH_CHECK_EMAIL_TO=$HTTP_HEALTH_CHECK_EMAIL_TO" >> $GITHUB_ENV
+          echo "MYSQL_DATABASE=$MYSQL_DATABASE" >> $GITHUB_ENV
+          echo "MYSQL_PASSWORD=$MYSQL_PASSWORD" >> $GITHUB_ENV
+          echo "MYSQL_ROOT_PASSWORD=$MYSQL_ROOT_PASSWORD" >> $GITHUB_ENV
+          echo "MYSQL_USER=$MYSQL_USER" >> $GITHUB_ENV
+          echo "SPRING_DATASOURCE_PASSWORD=$SPRING_DATASOURCE_PASSWORD" >> $GITHUB_ENV
+          echo "SPRING_DATASOURCE_URL=$SPRING_DATASOURCE_URL" >> $GITHUB_ENV
+          echo "SPRING_DATASOURCE_USERNAME=$SPRING_DATASOURCE_USERNAME" >> $GITHUB_ENV
+          echo "SPRING_MAIL_FROM=$SPRING_MAIL_FROM" >> $GITHUB_ENV
+          echo "SPRING_MAIL_HOST=$SPRING_MAIL_HOST" >> $GITHUB_ENV
+          echo "SPRING_MAIL_PASSWORD=$SPRING_MAIL_PASSWORD" >> $GITHUB_ENV
+          echo "SPRING_MAIL_PORT=$SPRING_MAIL_PORT" >> $GITHUB_ENV
+          echo "SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH=$SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH" >> $GITHUB_ENV
+          echo "SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE=$SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE" >> $GITHUB_ENV
+          echo "SPRING_MAIL_USERNAME=$SPRING_MAIL_USERNAME" >> $GITHUB_ENV
+          echo "SPRING_PROFILES_ACTIVE=$SPRING_PROFILES_ACTIVE" >> $GITHUB_ENV
+
+          # For multi-line AWS key (SSH private key)
+          echo "AWS_KEY<<EOF" >> $GITHUB_ENV
+          echo "$AWS_KEY" >> $GITHUB_ENV
+          echo "EOF" >> $GITHUB_ENV
+
+      - name: login to docker
+        run: echo "${{ env.LC_DOCKER_TOKEN }}" | docker login -u "${{ env.LC_DOCKER_USERNAME }}" --password-stdin
+
+      - name: push image to repo
+        run: |
+          docker build -f ./docker/Dockerfile -t faridahadli/health-check-app:1.0.0 ./
+          docker tag faridahadli/health-check-app:1.0.0 faridahadli/health-check-app:latest
+          docker push faridahadli/health-check-app:latest
+
+      - name: Copy Docker Compose to EC2
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: "ec2-13-61-187-109.eu-north-1.compute.amazonaws.com"
+          username: ubuntu
+          key: ${{ env.AWS_KEY }}
+          source: "./docker/docker-compose-no-build.yml"
+          target: "/home/ubuntu"
+          strip_components: 2
+          overwrite: true
+
+
+      - name: Deploy to EC2 via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: "ec2-13-61-187-109.eu-north-1.compute.amazonaws.com"
+          username: ubuntu
+          key: ${{ env.AWS_KEY }}
+          envs: SPRING_DATASOURCE_URL,SPRING_DATASOURCE_USERNAME,SPRING_DATASOURCE_PASSWORD,SPRING_PROFILES_ACTIVE,SPRING_MAIL_HOST,SPRING_MAIL_PORT,SPRING_MAIL_FROM,SPRING_MAIL_USERNAME,SPRING_MAIL_PASSWORD,SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH,SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE,HTTP_HEALTH_CHECK_EMAIL_TO,MYSQL_ROOT_PASSWORD,MYSQL_USER,MYSQL_PASSWORD,MYSQL_DATABASE
+          script: |                                  
+            echo "${{ env.LC_DOCKER_TOKEN }}" | docker login -u "${{ env.LC_DOCKER_USERNAME }}" --password-stdin
+            docker pull faridahadli/health-check-app:latest
+            docker compose -f docker-compose-no-build.yml down
+            docker compose -f docker-compose-no-build.yml up -d --wait
+            docker image prune -f

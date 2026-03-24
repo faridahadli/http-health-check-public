@@ -1,0 +1,24 @@
+spring:
+  application:
+    name: http-health-check
+  profiles:
+    active:
+      dev
+  mail:
+    from:
+server:
+  port: 1212
+http-health-check:
+  base-url: ""
+  endpoint-file: "api"
+  response-timeout: 3
+  connect-timeout: 2
+  retry-interval: 5
+  retry-count: 3
+  n-threads: 12
+  database-cleanup: 7 # in days
+  email-to:
+
+
+
+

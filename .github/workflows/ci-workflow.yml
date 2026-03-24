@@ -1,0 +1,41 @@
+name: ci-workflow.yml
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: Set up JDK
+        uses: actions/setup-java@v5
+        with:
+          distribution: "corretto"
+          java-version: "21"
+      - name: Verify
+        run: |
+          chmod +x ./mvnw
+          ./mvnw -B clean verify -DskipTests
+      - name: Build and Run Image
+        env:
+          JAVA_HOME: ""
+          SPRING_DATASOURCE_URL: "jdbc:mysql://database:3306/http-health-check"
+          SPRING_DATASOURCE_USERNAME: "farid"
+          SPRING_DATASOURCE_PASSWORD: "ahadli"
+          SPRING_PROFILES_ACTIVE: ""
+          SPRING_MAIL_HOST: ""
+          SPRING_MAIL_PORT: 0
+          SPRING_MAIL_USERNAME: ""
+          SPRING_MAIL_PASSWORD: ""
+          SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: true
+          SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: true
+          MYSQL_ROOT_PASSWORD: "ahadli"
+          MYSQL_USER: "farid"
+          MYSQL_PASSWORD: "ahadli"
+          MYSQL_DATABASE: "http-health-check"
+        run: |
+          docker compose -f ./docker/docker-compose.yml --project-directory ./ up  --build --wait
+
+

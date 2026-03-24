@@ -1,0 +1,51 @@
+services:
+  app:
+    depends_on:
+      database:
+        condition: service_healthy
+    image: faridahadli/health-check-app:latest
+    ports:
+      - "1212:1212"
+    networks:
+      - my_network
+    environment:
+      SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL}
+      SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME}
+      SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD}
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE}
+      SPRING_MAIL_HOST: ${SPRING_MAIL_HOST}
+      SPRING_MAIL_PORT: ${SPRING_MAIL_PORT}
+      SPRING_MAIL_FROM: ${SPRING_MAIL_FROM}
+      SPRING_MAIL_USERNAME : ${SPRING_MAIL_USERNAME}
+      SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH: ${SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH}
+      SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE: ${SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE}
+      HTTP_HEALTH_CHECK_EMAIL_TO: ${HTTP_HEALTH_CHECK_EMAIL_TO}
+  database:
+    image: mysql:latest
+    ports:
+      - "8888:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+    volumes:
+      - database_volume:/var/lib/mysql
+    command:
+      - --performance_schema=OFF
+      - --innodb_buffer_pool_size=16M
+      - --innodb_log_buffer_size=1M
+    networks:
+      - my_network
+    healthcheck:
+      test: [ "CMD", "mysqladmin" ,"ping", "-h", "localhost" ]
+      timeout: 40s
+      retries: 100
+
+volumes:
+  database_volume:
+networks:
+  my_network:
+    driver: bridge
+
