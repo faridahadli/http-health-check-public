@@ -4,6 +4,10 @@ A production-grade Spring Boot service that monitors the availability and respon
 
 ---
 
+## Summary
+
+---
+
 ## What It Does
 
 You configure a list of URLs and polling intervals in a flat text file (`src/main/resources/api`). Once started, the service fires off a scheduled job for each endpoint at its defined interval, records the HTTP status code and response latency, and stores everything to a database. If an endpoint returns a 4xx/5xx or becomes unreachable entirely, an email alert is sent automatically. Historical data can be exported as CSV at any time via REST.
